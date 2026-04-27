@@ -1,0 +1,38 @@
+# Dependencies (monorepo: root + nested apps/packages)
+node_modules/
+**/node_modules/
+
+# Build outputs
+.next/
+out/
+dist/
+build/
+coverage/
+
+# TypeScript
+*.tsbuildinfo
+
+# Env files (root + nested apps/packages)
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# OS / editor
+.DS_Store
+.vscode/
+
+# Prisma local DB artifacts
+*.db
+*.db-journal
+
+# Vercel
+.vercel/

@@ -1,0 +1,136 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Workflow {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  project     String   // e.g. "orion-client-portal"
+  route       String   // e.g. "/photo-sessions"
+  baseUrl     String   // e.g. "https://staging.com.au"
+  steps       Json     // WorkflowStep[]
+  authEmail   String?  // UAT credentials — stored for convenience, use a secrets manager in production
+  authPassword String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  runs        Run[]
+}
+
+model Run {
+  id          String    @id @default(uuid())
+  workflowId  String
+  workflow    Workflow  @relation(fields: [workflowId], references: [id])
+  environment String    // dev | staging | prod
+  status      RunStatus @default(PENDING)
+  startedAt   DateTime?
+  completedAt DateTime?
+  summary     String?   // AI-generated pass/fail summary
+  steps       RunStep[]
+  createdAt   DateTime  @default(now())
+}
+
+model RunStep {
+  id            String     @id @default(uuid())
+  runId         String
+  run           Run        @relation(fields: [runId], references: [id], onDelete: Cascade)
+  order         Int
+  label         String
+  status        StepStatus @default(PENDING)
+  screenshotUrl String?
+  logs          String?
+  error         String?
+  durationMs    Int?
+  createdAt     DateTime   @default(now())
+}
+
+enum RunStatus {
+  PENDING
+  RUNNING
+  PASSED
+  FAILED
+  CANCELLED
+}
+
+enum StepStatus {
+  PENDING
+  RUNNING
+  PASSED
+  FAILED
+  SKIPPED
+}
+
+// ── Exploration (AI Bug Hunter) ──────────────────────────────────────────────
+
+model Exploration {
+  id           String            @id @default(uuid())
+  url          String
+  routeContext String?           // Optional: "/ = homepage, /checkout = checkout flow"
+  status       ExplorationStatus @default(PENDING)
+  summary      String?           // AI-written overall findings summary
+  createdAt    DateTime          @default(now())
+  completedAt  DateTime?
+  findings     Finding[]
+}
+
+model Finding {
+  id            String      @id @default(uuid())
+  explorationId String
+  exploration   Exploration @relation(fields: [explorationId], references: [id], onDelete: Cascade)
+  type          FindingType
+  route         String
+  title         String
+  description   String
+  screenshotUrl String?
+  evidence      String?
+  createdAt     DateTime    @default(now())
+}
+
+enum ExplorationStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+enum FindingType {
+  BUG
+  WARNING
+  INFO
+}
+
+// ── Vision Runs (AI-guided browser agent) ────────────────────────────────────
+
+model VisionRun {
+  id          String     @id @default(uuid())
+  goal        String
+  baseUrl     String
+  status      RunStatus  @default(PENDING)
+  summary     String?
+  recordVideo Boolean    @default(false)
+  videoUrl    String?
+  startedAt   DateTime?
+  completedAt DateTime?
+  createdAt   DateTime   @default(now())
+  steps       VisionStep[]
+}
+
+model VisionStep {
+  id            String    @id @default(uuid())
+  visionRunId   String
+  visionRun     VisionRun @relation(fields: [visionRunId], references: [id], onDelete: Cascade)
+  order         Int
+  reasoning     String?
+  action        String
+  selector      String?
+  value         String?
+  url           String?
+  currentUrl    String?
+  screenshotUrl String?
+  createdAt     DateTime  @default(now())
+}
